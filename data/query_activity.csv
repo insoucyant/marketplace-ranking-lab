@@ -1,0 +1,7 @@
+query_id, query, activity_id, activity, relevance_grade
+q1, Vatican Museums guided tour,a1," 	Vatican Museums and Sistine Chapel guided tour",3
+q1, Vatican Museums guided tour,a2,"Vatican Museums timed-entry ticket, self-guided",2
+q1, Vatican Museums guided tour,a3,"	Colosseum guided tour",0
+q2,Vatican Museums tickets without a guide,a1," 	Vatican Museums and Sistine Chapel guided tour",0
+q2,Vatican Museums tickets without a guide,a2,"Vatican Museums timed-entry ticket, self-guided",3
+q2,Vatican Museums tickets without a guide,a3,"	Colosseum guided tour",0

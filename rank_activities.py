@@ -15,6 +15,7 @@ df_rg = query_activity.loc[filt].copy()
 
 df_rg["is_relevant"] = (df_rg["relevance_grade"] > 0).astype(int)
 cols = ["query_id", "relevance_grade","activity_id"] + ["is_relevant"]
+print("\n Relevance Grade:")
 print (df_rg[cols])
 print("*"*40)
 # Per-query Precision@2 (relevance Order)
@@ -40,6 +41,15 @@ print("*"*40)
 
 print("Mean Precision@2, relevance order", df_p2_rg.mean())
 print("Mean Precision@2, popularity order", df_p2_hb.mean())
+
+# MRR
+query_activity['relevance_rank'] = (
+    query_activity.groupby('query_id')['relevance_grade']
+    .rank(method='first', ascending=False)
+    .astype(int) # Optional: converts 1.0, 2.0 to clean integers 1, 2
+)
+
+print(query_activity)
 
 
 

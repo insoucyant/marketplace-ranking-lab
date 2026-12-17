@@ -89,7 +89,7 @@ query_activity["hb_rank"] = (
     )
 
 # Filter to top k for @k
-filt = query_activity["hb_rank"] <= 3
+filt = query_activity["hb_rank"] <= k
 topk_hb = query_activity.loc[filt].copy()
 print(topk_hb)
 # Step 1: Cumularive Gain (CG@k) per query
@@ -114,7 +114,7 @@ query_activity["ideal_rank"] = (
 )
 
 # Step 3.2: Filter to top k ideal items
-filt = query_activity["ideal_rank"] <= 3
+filt = query_activity["ideal_rank"] <= k
 topk_ideal = query_activity.loc[filt].copy()
 
 # Step 3.3: Calculate Row level Ideal Discounted Gain
@@ -133,6 +133,79 @@ print(idcg_per_query)
 ndcg_per_query = (dcg_per_query/idcg_per_query).fillna(0)
 print("*" * 10 + " nDCG@k per query " + "*" * 10)
 print(ndcg_per_query)
+
+# Step 4.2 Overall Mean nDCG@k
+mean_ndcg = ndcg_per_query.mean()
+print(f"\nOverall Mean nDCG@{k}: {mean_ndcg:.4f}")
+
+# Start Afresh: Reusable Evaluation Function
+query_activity = pd.read_csv("data/query_activity.csv", header=0)
+def evaluate_ranking(df, score_col, k=3):
+    data = df.copy()
+    total_queries = data["query_id"].nunique()
+
+    # 1. Rank items per query by the chosen ranking column
+    data["rank"] = (
+        data.groupby("query_id")[score_col]
+        .rank(method="first", ascending=False)
+        .astype(int)
+    )
+    data["is_relevant"] = (data["relevance_grade"] > 0).astype(int)
+
+    # 2. Precision @ k
+    filtk = (data["rank"] <= k)
+    topk =  data.loc[filtk].copy()
+    precision_at_k = (
+        topk.groupby("query_id")["is_relevant"].sum()/k
+    ).sum() / total_queries
+
+    # 3. MRR (across all Ranks)
+    relevant_filt = (data["is_relevant"] == 1)
+    relevant_rows = data.loc[relevant_filt].copy()
+    first_rel_rank = relevant_rows.groupby("query_id")["rank"].min()
+    mrr = (
+        ((1 / first_rel_rank).sum()) / total_queries
+    )
+
+    # 4. nDCG@k
+    topk["dg"] = topk["relevance_grade"] / np.log2(topk["rank"] + 1)
+    dcg = topk.groupby("query_id")["dg"].sum()
+
+    data["ideal_rank"] = (
+        data.groupby("query_id")["relevance_grade"]
+        .rank(method="first", ascending=False)
+        .astype(int)
+    )
+    filt_ideal = (data["ideal_rank"] <= k)
+    topk_ideal = data.loc[filt_ideal].copy()
+    topk_ideal["idg"] = topk_ideal["relevance_grade"] / np.log2(topk_ideal["ideal_rank"] + 1)
+    idcg = topk_ideal.groupby("query_id")["idg"].sum()
+
+    ndcg_at_k = (dcg / idcg).fillna(0).sum() / total_queries
+
+    return {
+        "Ranking Column": score_col,
+        f"Precision@{k}": round(precision_at_k, 4),
+        "MRR": round(mrr, 4),
+        f"nDCG@{k}": round(ndcg_at_k, 4),
+    }
+
+# Compare Ideal vs. Popularity (Historical Bookings)
+print("Results with k = 3")
+results_at_3 = pd.DataFrame([
+    evaluate_ranking(query_activity, "relevance_grade", k=3),
+    evaluate_ranking(query_activity, "historical_bookings", k=3),
+])
+print(results_at_3)
+print("Results with k = 2")
+results_at_2 = pd.DataFrame([
+    evaluate_ranking(query_activity, "relevance_grade", k=2),
+    evaluate_ranking(query_activity, "historical_bookings", k=2),
+])
+print(results_at_2)
+
+
+
 
 
 

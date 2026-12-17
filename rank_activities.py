@@ -81,6 +81,7 @@ print(f"\nMRR: {mrr}")
 # nDCG@k
 k = 3
 query_activity = pd.read_csv("data/query_activity.csv", header=0)
+# Rank based on historical_bookings.
 query_activity["hb_rank"] = (
     query_activity.groupby("query_id")["historical_bookings"]
     .rank(method="first", ascending=False)
@@ -103,6 +104,37 @@ topk_hb["discounted_gain"] = topk_hb["relevance_grade"]/np.log2(topk_hb["hb_rank
 dcg_per_query = topk_hb.groupby("query_id")["discounted_gain"].sum()
 print("*"*10 + "DCG@k per Query" + "*"*10)
 print(dcg_per_query)
+
+# Step 3: Code for IDCG@k
+# Step 3.1 Rank based on relevance_grade
+query_activity["ideal_rank"] = (
+    query_activity.groupby("query_id")["relevance_grade"]
+    .rank(method="first", ascending=False)
+    .astype(int)
+)
+
+# Step 3.2: Filter to top k ideal items
+filt = query_activity["ideal_rank"] <= 3
+topk_ideal = query_activity.loc[filt].copy()
+
+# Step 3.3: Calculate Row level Ideal Discounted Gain
+topk_ideal["ideal_discounted_gain"] = topk_ideal["relevance_grade"]/(np.log2(topk_ideal["ideal_rank"]+1))
+
+# Step 3.4: Sum Per Query to get IDCG@k
+idcg_per_query = (
+    topk_ideal.groupby("query_id")["ideal_discounted_gain"]
+    .sum()
+)
+
+print("*" * 10 + " IDCG@k per Query " + "*" * 10)
+print(idcg_per_query)
+
+# Step 4.1: nDCG@k per query (fillna(0) handles q4 where 0/0 =NaN)
+ndcg_per_query = (dcg_per_query/idcg_per_query).fillna(0)
+print("*" * 10 + " nDCG@k per query " + "*" * 10)
+print(ndcg_per_query)
+
+
 
 
 

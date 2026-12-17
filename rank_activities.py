@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 
 print("*"*40)
 # Rank by Relevance (Top 2)
@@ -75,6 +76,26 @@ print(reciprocal_ranks)
 # 4. Sum all Reicporcal Ranks and divide by the TOTAL number of unique qeries (including q4!)
 mrr = (reciprocal_ranks.sum()) / (query_activity["query_id"].nunique())
 print(f"\nMRR: {mrr}")
+
+
+# nDCG@k
+k = 3
+query_activity = pd.read_csv("data/query_activity.csv", header=0)
+query_activity["hb_rank"] = (
+    query_activity.groupby("query_id")["historical_bookings"]
+    .rank(method="first", ascending=False)
+    .astype(int)
+    )
+
+# Filter to top k for @k
+filt = query_activity["hb_rank"] <= 3
+topk_hb = query_activity.loc[filt]
+
+# Step 1: Cumularive Gain (CG@k) per query
+cg_per_query = topk_hb.groupby("query_id")["relevance_grade"].sum()
+print("CG@k per query")
+print(cg_per_query)
+
 
 
 

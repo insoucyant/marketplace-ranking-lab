@@ -1,7 +1,13 @@
 query_id,query,activity_id,activity,relevance_grade,historical_bookings
-q1, Vatican Museums guided tour,a1,Vatican Museums and Sistine Chapel guided tour,3,900
-q1, Vatican Museums guided tour,a2,"Vatican Museums timed-entry ticket, self-guided",2,1800
-q1, Vatican Museums guided tour,a3,Colosseum guided tour,0,2400
+q1,Vatican Museums guided tour,a1,Vatican Museums and Sistine Chapel guided tour,3,900
+q1,Vatican Museums guided tour,a2,"Vatican Museums timed-entry ticket, self-guided",2,1800
+q1,Vatican Museums guided tour,a3,Colosseum guided tour,0,2400
 q2,Vatican Museums tickets without a guide,a1,Vatican Museums and Sistine Chapel guided tour,0,900
 q2,Vatican Museums tickets without a guide,a2,"Vatican Museums timed-entry ticket, self-guided",3,1800
 q2,Vatican Museums tickets without a guide,a3,Colosseum guided tour,0,2400
+q3,Colosseum,a1,Vatican Museums Guided Tour,0,900
+q3,Colosseum,a2,Vatican Museums Fast Track,0,1800
+q3,Colosseum,a3,Colosseum Skip the Line,3,2400
+q4,Pantheon,a1,Vatican Museums Guided Tour,0,900
+q4,Pantheon,a2,Vatican Museums Fast Track,0,1800
+q4,Pantheon,a3,Colosseum Skip the Line,0,2400

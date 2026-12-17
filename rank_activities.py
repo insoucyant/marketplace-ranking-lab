@@ -43,13 +43,40 @@ print("Mean Precision@2, relevance order", df_p2_rg.mean())
 print("Mean Precision@2, popularity order", df_p2_hb.mean())
 
 # MRR
+# Save the rank (1, 2, 3, ...) per query based on relevance_grade
 query_activity['relevance_rank'] = (
     query_activity.groupby('query_id')['relevance_grade']
     .rank(method='first', ascending=False)
     .astype(int) # Optional: converts 1.0, 2.0 to clean integers 1, 2
 )
+print("8"*80)
+# 1. Save the rank (1, 2, 3, ...) per query based on historical bookings
+print("Save the rank (1, 2, 3, ...) per query based on historical bookings")
+query_activity['hb_rank'] = (
+    query_activity.groupby('query_id')['historical_bookings']
+    .rank(method='first', ascending=False)
+    .astype(int)
+)
+cols = ["query_id", "activity_id", "relevance_grade", "historical_bookings", "relevance_rank", "hb_rank"]
+print(query_activity[cols])
+print("Filter to only relevant items (relevance_grade > 0)")
+# 2. Filter to only relevant items (relevance_grade > 0)
+filt = query_activity["relevance_grade"] > 0       
+relevant_rows = query_activity.loc[filt]
+print("Get the rank of first relevant item for each query")
+# 3. Get the rank of first relevant item for each query
+first_relevant_rank = relevant_rows.groupby('query_id')['hb_rank'].min()
+print(first_relevant_rank)
+print("Calculate Reciprocal Rank for queries that had at least one relevant item")
+# 3. Calculate Reciprocal Rank for queries that had at least one relevant item
+reciprocal_ranks = 1 / first_relevant_rank
+print("Reciprocal Ranks (non-zero queries):")
+print(reciprocal_ranks)
+# 4. Sum all Reicporcal Ranks and divide by the TOTAL number of unique qeries (including q4!)
+mrr = (reciprocal_ranks.sum()) / (query_activity["query_id"].nunique())
+print(f"\nMRR: {mrr}")
 
-print(query_activity)
+
 
 
 

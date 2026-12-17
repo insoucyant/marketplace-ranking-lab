@@ -89,12 +89,20 @@ query_activity["hb_rank"] = (
 
 # Filter to top k for @k
 filt = query_activity["hb_rank"] <= 3
-topk_hb = query_activity.loc[filt]
-
+topk_hb = query_activity.loc[filt].copy()
+print(topk_hb)
 # Step 1: Cumularive Gain (CG@k) per query
 cg_per_query = topk_hb.groupby("query_id")["relevance_grade"].sum()
 print("CG@k per query")
 print(cg_per_query)
+
+# Step 2.1 Calculate row level discounted gain
+topk_hb["discounted_gain"] = topk_hb["relevance_grade"]/np.log2(topk_hb["hb_rank"]+1)
+
+# Step 2.2 Sum discounted gain per query to get DCG@k
+dcg_per_query = topk_hb.groupby("query_id")["discounted_gain"].sum()
+print("*"*10 + "DCG@k per Query" + "*"*10)
+print(dcg_per_query)
 
 
 

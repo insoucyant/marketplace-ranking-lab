@@ -203,6 +203,114 @@ results_at_2 = pd.DataFrame([
     evaluate_ranking(query_activity, "historical_bookings", k=2),
 ])
 print(results_at_2)
+print("*"*40)
+# Query Aware Ranking Baseline
+query_activity = pd.read_csv("data/query_activity.csv", header=0)
+query_activity["query_words"] = query_activity["query"].str.lower().str.split().apply(set)
+query_activity["activity_words"] = query_activity["activity"].str.lower().str.split().apply(set)
+
+print(query_activity[["query", "query_words", "activity", "activity_words"]])
+
+print("*"*40)
+# Find the common words
+query_activity["common_words"] = [
+    q & a for q, a in zip(query_activity["query_words"], query_activity["activity_words"])
+]
+# Count how many distinct words they share
+query_activity["word_overlap_score"] = query_activity["common_words"].apply(len)
+# Another way to write the above line:
+query_activity["common_words"] = [
+    q.intersection(a) for q, a in zip(query_activity["query_words"], query_activity["activity_words"])
+]
+print(query_activity[["query", "activity", "common_words", "word_overlap_score"]])
+
+# Converting the above to a function
+def add_word_overlap_score(df):
+    data = df.copy()
+
+    # Step 1: Lowercase and extract distinct words as sets.
+    query_word = data["query"].str.lower().str.split().apply(set)
+    activity_word = data["activity"].str.lower().str.split().apply(set)
+
+    # Step 2: Count shared distinct words 
+    data["word_overlap_score"] = [
+        len(q & a) for q, a in zip(query_word, activity_word)
+    ]
+
+    return data
+
+query_activity = pd.read_csv("data/query_activity.csv", header=0)
+query_activity = add_word_overlap_score(query_activity)
+
+# # Compare Word Overlap vs. Popularity (Historical Bookings) at k=2
+comparison = pd.DataFrame([
+    evaluate_ranking(query_activity, "word_overlap_score", k=2),
+    evaluate_ranking(query_activity, "historical_bookings", k=2),
+])
+print(comparison)
+
+# Evaluate Ranking by multi column tie breaking 
+def evaluate_ranking(df, score_cols, k=2):
+    # Allow passing either a single column name (str) or a list of of columns (for tie-breaking)
+    if isinstance(score_cols, str):
+        score_cols = [score_cols]
+
+    data = df.copy()
+    total_queries = data["query_id"].nunique()
+
+    # 1. Sort by query_id (asc) and all score_cols (desc), then assign rank 1, 2, 3...
+    data = data.sort_values(
+        by = ["query_id"] + score_cols,
+        ascending=[True] + [False] * len(score_cols),
+        kind="mergesort" # Preserve original CSV order if ALL score_cols are still tied
+    )
+    data["rank"] = data.groupby("query_id").cumcount() + 1
+    data["is_relevant"] = (data["relevance_grade"] > 0).astype(int)
+
+    # 2. Precision@k
+
+    topk = data[data["rank"] <= k].copy()
+    precision_at_k = (
+        topk.groupby("query_id")["is_relevant"].sum() / k
+    ).sum() / total_queries
+
+    # 3. MRR (evaluated across all ranks)
+    relevant_rows = data[data["is_relevant"] == 1]
+    first_relevant_rank = relevant_rows.groupby("query_id")["rank"].min()
+    mrr = (1/first_relevant_rank).sum() / total_queries
+
+    # 4. nDCG@k
+    topk["dg"] = topk["relevance_grade"] / np.log2(topk["rank"] + 1)
+    dcg = topk.groupby("query_id")["dg"].sum()
+
+    data["ideal_rank"] = (
+        data.groupby("query_id")["relevance_grade"]
+        .rank(method="first", ascending=False)
+        .astype(int)
+    )
+
+    topk_ideal = data[data["ideal_rank"] <= k].copy()
+    topk_ideal["idg"] = topk_ideal["relevance_grade"]/(np.log2(topk_ideal["ideal_rank"] + 1))
+    idcg = topk_ideal.groupby("query_id")["idg"].sum()
+
+    ndcg_at_k = (dcg / idcg).fillna(0).sum() / total_queries
+
+    return {
+        "Ranking Column": " -> ".join(score_cols),
+        f"Precision@{k}": round(precision_at_k, 4),
+        "MRR": round(mrr, 4),
+        f"nDCG@{k}": round(ndcg_at_k, 4),
+    }
+
+
+# Compare all three approaches side by side
+comparison = pd.DataFrame([
+    evaluate_ranking(query_activity, "historical_bookings", k=2),
+    evaluate_ranking(query_activity, "word_overlap_score", k=2),
+    evaluate_ranking(query_activity, ["word_overlap_score", "historical_bookings"], k=2),
+])
+print(comparison)
+
 
 
 

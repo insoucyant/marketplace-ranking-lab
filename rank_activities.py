@@ -237,6 +237,14 @@ def add_word_overlap_score(df):
         len(q & a) for q, a in zip(query_word, activity_word)
     ]
 
+    # Step 3: Count unique distinct words
+    data["word_length_score"] = [
+        len(q | a) for q, a in zip(query_word, activity_word)
+    ]
+
+    # Step 4: Calculate Jaccard Score
+    data["jaccard_score"] = (data["word_overlap_score"]/data["word_length_score"]).fillna(0)
+
     return data
 
 query_activity = pd.read_csv("data/query_activity.csv", header=0)
@@ -307,6 +315,7 @@ def evaluate_ranking(df, score_cols, k=2):
 comparison = pd.DataFrame([
     evaluate_ranking(query_activity, "historical_bookings", k=2),
     evaluate_ranking(query_activity, "word_overlap_score", k=2),
+    evaluate_ranking(query_activity, "jaccard_score", k=2),
     evaluate_ranking(query_activity, ["word_overlap_score", "historical_bookings"], k=2),
 ])
 print(comparison)
